@@ -1,0 +1,5 @@
+secret.txt
+state.json
+__pycache__/
+*.pyc
+master.lbrn2

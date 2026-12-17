@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#111111">
+<title>iPad LightBurn</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #111111;
+    --ink: #f5f5f2;
+    --muted: #9b9b96;
+    --line: #2a2a2a;
+    --go: #f5f5f2;
+    --go-ink: #111111;
+    --fire: #d01212;
+    --fire-ink: #ffffff;
+  }
+  * { box-sizing: border-box; touch-action: manipulation; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  }
+  body {
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    padding: calc(16px + env(safe-area-inset-top)) 20px calc(16px + env(safe-area-inset-bottom));
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    color: var(--muted);
+    font-size: 18px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    min-height: 0;
+    padding-bottom: 18px;
+  }
+  .side {
+    margin: 0 0 8px;
+    font-size: 22px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  h1 {
+    margin: 0;
+    font-size: clamp(64px, 16vw, 132px);
+    line-height: 0.9;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+  .last {
+    margin: 8px 0 0;
+    font-size: clamp(36px, 8vw, 72px);
+    line-height: 1;
+    font-weight: 500;
+    letter-spacing: -0.03em;
+  }
+  .phone {
+    margin: 14px 0 0;
+    font-size: 28px;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .hint {
+    margin: 18px 0 0;
+    font-size: 22px;
+    color: var(--muted);
+  }
+  .err {
+    margin: 14px 0 0;
+    font-size: 20px;
+    line-height: 1.3;
+    color: #ffb4ae;
+  }
+  button.main {
+    appearance: none;
+    border: 0;
+    width: 100%;
+    min-height: 34dvh;
+    border-radius: 20px;
+    font: inherit;
+    font-size: clamp(48px, 10vw, 84px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    background: var(--go);
+    color: var(--go-ink);
+  }
+  button.main.fire {
+    background: var(--fire);
+    color: var(--fire-ink);
+  }
+  button.main:disabled {
+    opacity: 0.45;
+  }
+  button.main:focus-visible {
+    outline: 3px solid #ffffff;
+    outline-offset: 4px;
+  }
+  footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 48px;
+    margin-top: 10px;
+  }
+  button.link {
+    appearance: none;
+    background: none;
+    border: 0;
+    color: var(--muted);
+    font: inherit;
+    font-size: 20px;
+    padding: 12px 0;
+    min-height: 48px;
+  }
+  button.link:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 3px;
+  }
+  button.link[hidden] { display: none; }
+</style>
+</head>
+<body>
+  <header>
+    <div id="count">—</div>
+    <div id="side">—</div>
+  </header>
+  <main>
+    <p class="side" id="kicker"></p>
+    <h1 id="first"></h1>
+    <p class="last" id="last"></p>
+    <p class="phone" id="phone"></p>
+    <p class="hint" id="hint"></p>
+    <p class="err" id="err" role="alert"></p>
+  </main>
+  <button class="main" id="go" type="button">Next</button>
+  <footer>
+    <button class="link" id="back" type="button" hidden>Back</button>
+    <button class="link" id="skip" type="button" hidden>Skip</button>
+  </footer>
+<script>
+const go = document.getElementById("go");
+const els = {
+  count: document.getElementById("count"),
+  side: document.getElementById("side"),
+  kicker: document.getElementById("kicker"),
+  first: document.getElementById("first"),
+  last: document.getElementById("last"),
+  phone: document.getElementById("phone"),
+  hint: document.getElementById("hint"),
+  err: document.getElementById("err"),
+  back: document.getElementById("back"),
+  skip: document.getElementById("skip"),
+};
+
+function render(s) {
+  els.count.textContent = s.total ? (s.index + 1) + " of " + s.total : "";
+  els.side.textContent = s.side ? "Side " + s.side : "";
+  els.kicker.textContent = s.kicker || "";
+  els.first.textContent = s.headline || "";
+  els.last.textContent = s.subhead || "";
+  els.phone.textContent = s.phone || "";
+  els.hint.textContent = s.hint || "";
+  els.err.textContent = s.error || "";
+  go.textContent = s.button || "Next";
+  go.classList.toggle("fire", s.tone === "fire");
+  go.disabled = !!s.done || !!s.busy;
+  els.back.hidden = !s.can_back;
+  els.skip.hidden = !s.can_skip;
+}
+
+async function act(name) {
+  go.disabled = true;
+  els.err.textContent = "";
+  els.hint.textContent = "Working…";
+  try {
+    const res = await fetch("/api/" + name, { method: "POST" });
+    const data = await res.json();
+    render(data);
+    go.disabled = true;
+    const wait = data.tone === "fire" ? 900 : 450;
+    setTimeout(() => {
+      if (!data.done) go.disabled = false;
+    }, wait);
+  } catch (e) {
+    els.err.textContent = "The iPad lost the Mac. Stay on this Wi-Fi and try again.";
+    go.disabled = false;
+  }
+}
+
+go.addEventListener("click", () => act("press"));
+els.back.addEventListener("click", () => act("back"));
+els.skip.addEventListener("click", () => act("skip"));
+
+async function refresh() {
+  try {
+    const res = await fetch("/api/state");
+    if (!go.disabled) render(await res.json());
+  } catch (e) { /* leave the screen as it is */ }
+}
+refresh();
+setInterval(refresh, 3000);
+</script>
+</body>
+</html>
